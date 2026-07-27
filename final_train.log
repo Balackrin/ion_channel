@@ -1,0 +1,83 @@
+Loading HPO params from best_hpo_params.json (best val_auc=0.7645575196786751)
+  overridden: {'hidden_dim': 128, 'dmpnn_depth': 5, 'gat_heads': 2, 'gat_layers': 1, 'lr': 0.0022180331817238637, 'weight_decay': 1.69049249115183e-05, 'dropout': 0.2794853609325604, 'focal_gamma': 1.3473481150582807, 'mask_weight': 0.03370263512871201, 'batch_size': 512, 'use_mask_task': True}
+Device: cpu
+Loading herg-5.csv ...
+  total samples: 13974
+  positive ratio: 0.550
+  scaffold split: train=11179 val=1397 test=1398
+    train labels: neg=5018 pos=6161 (pos_ratio=0.551)
+    val labels: neg=624 pos=773 (pos_ratio=0.553)
+    test labels: neg=649 pos=749 (pos_ratio=0.536)
+
+=== Training model 1/3 (seed=42) ===
+  [model 42] trainable params: 320,069
+  [model 42] epoch   1/50 loss=0.1558 val_auc=0.7187 val_prc=0.7495 (44.3s)
+  [model 42] epoch   5/50 loss=0.1224 val_auc=0.7539 val_prc=0.7892 (44.2s)
+  [model 42] epoch  10/50 loss=0.1146 val_auc=0.7487 val_prc=0.7819 (44.6s)
+  [model 42] epoch  15/50 loss=0.1082 val_auc=0.7664 val_prc=0.8012 (44.7s)
+  [model 42] epoch  20/50 loss=0.1032 val_auc=0.7674 val_prc=0.8051 (45.2s)
+  [model 42] epoch  25/50 loss=0.0980 val_auc=0.7674 val_prc=0.8069 (45.1s)
+  [model 42] epoch  30/50 loss=0.0929 val_auc=0.7806 val_prc=0.8200 (44.1s)
+  [model 42] epoch  35/50 loss=0.0888 val_auc=0.7813 val_prc=0.8211 (44.7s)
+  [model 42] epoch  40/50 loss=0.0855 val_auc=0.7902 val_prc=0.8299 (45.1s)
+  [model 42] epoch  45/50 loss=0.0846 val_auc=0.7873 val_prc=0.8285 (45.3s)
+  [model 42] epoch  50/50 loss=0.0831 val_auc=0.7891 val_prc=0.8299 (45.0s)
+  [model 42] BEST val_auc=0.7902  test_auc=0.8073 test_prc=0.8150 test_mcc=0.4510
+
+=== Training model 2/3 (seed=43) ===
+  [model 43] trainable params: 320,069
+  [model 43] epoch   1/50 loss=0.1559 val_auc=0.6835 val_prc=0.6992 (44.3s)
+  [model 43] epoch   5/50 loss=0.1239 val_auc=0.7492 val_prc=0.7862 (44.4s)
+  [model 43] epoch  10/50 loss=0.1153 val_auc=0.7532 val_prc=0.7920 (44.1s)
+  [model 43] epoch  15/50 loss=0.1095 val_auc=0.7658 val_prc=0.7988 (45.1s)
+  [model 43] epoch  20/50 loss=0.1043 val_auc=0.7678 val_prc=0.7923 (45.0s)
+  [model 43] epoch  25/50 loss=0.0983 val_auc=0.7664 val_prc=0.7972 (44.4s)
+  [model 43] epoch  30/50 loss=0.0938 val_auc=0.7713 val_prc=0.7990 (44.9s)
+  [model 43] epoch  35/50 loss=0.0904 val_auc=0.7796 val_prc=0.8117 (44.9s)
+  [model 43] epoch  40/50 loss=0.0870 val_auc=0.7800 val_prc=0.8043 (44.6s)
+  [model 43] epoch  45/50 loss=0.0856 val_auc=0.7823 val_prc=0.8059 (43.8s)
+  [model 43] epoch  50/50 loss=0.0853 val_auc=0.7822 val_prc=0.8062 (44.3s)
+  [model 43] BEST val_auc=0.7833  test_auc=0.8207 test_prc=0.8374 test_mcc=0.4756
+
+=== Training model 3/3 (seed=44) ===
+  [model 44] trainable params: 320,069
+  [model 44] epoch   1/50 loss=0.1585 val_auc=0.6667 val_prc=0.6870 (44.9s)
+  [model 44] epoch   5/50 loss=0.1223 val_auc=0.7561 val_prc=0.7947 (45.4s)
+  [model 44] epoch  10/50 loss=0.1139 val_auc=0.7662 val_prc=0.7974 (45.2s)
+  [model 44] epoch  15/50 loss=0.1073 val_auc=0.7684 val_prc=0.8053 (45.4s)
+  [model 44] epoch  20/50 loss=0.1029 val_auc=0.7688 val_prc=0.8000 (44.5s)
+  [model 44] epoch  25/50 loss=0.0972 val_auc=0.7876 val_prc=0.8194 (45.4s)
+  [model 44] epoch  30/50 loss=0.0924 val_auc=0.7857 val_prc=0.8168 (45.2s)
+  [model 44] epoch  35/50 loss=0.0887 val_auc=0.7904 val_prc=0.8230 (45.7s)
+  [model 44] epoch  40/50 loss=0.0860 val_auc=0.7916 val_prc=0.8228 (45.0s)
+  [model 44] epoch  45/50 loss=0.0839 val_auc=0.7946 val_prc=0.8236 (44.9s)
+  [model 44] epoch  50/50 loss=0.0842 val_auc=0.7944 val_prc=0.8250 (44.5s)
+  [model 44] BEST val_auc=0.7953  test_auc=0.8094 test_prc=0.8233 test_mcc=0.4683
+
+============================================================
+RESULTS SUMMARY
+============================================================
+Model                val_auc    test_auc   test_prc   test_mcc  
+model_1              0.7902    0.8073    0.8150    0.4510
+model_2              0.7833    0.8207    0.8374    0.4756
+model_3              0.7953    0.8094    0.8233    0.4683
+------------------------------------------------------------
+ENSEMBLE(avg)        -          0.8230    0.8370    0.4980
+============================================================
+
+Chemprop baseline reference: AUC ~0.85
+PDDV-GNN ensemble test AUC: 0.8230
+Traceback (most recent call last):
+  File "/workspace/train.py", line 342, in <module>
+    main()
+  File "/workspace/train.py", line 301, in main
+    torch.save(best_state, args.save_model)
+  File "/root/.pyenv/versions/3.11.15/lib/python3.11/site-packages/torch/serialization.py", line 1002, in save
+    with _open_zipfile_writer(f) as opened_zipfile:
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.pyenv/versions/3.11.15/lib/python3.11/site-packages/torch/serialization.py", line 864, in _open_zipfile_writer
+    return container(name_or_buffer)  # type: ignore[arg-type]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.pyenv/versions/3.11.15/lib/python3.11/site-packages/torch/serialization.py", line 828, in __init__
+    torch._C.PyTorchFileWriter(
+RuntimeError: Parent directory weights does not exist.

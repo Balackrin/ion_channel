@@ -1,0 +1,108 @@
+Loading HPO params from best_hpo_params.json (best val_auc=0.7645575196786751)
+  overridden: {'hidden_dim': 128, 'dmpnn_depth': 5, 'gat_heads': 2, 'gat_layers': 1, 'lr': 0.0022180331817238637, 'weight_decay': 1.69049249115183e-05, 'dropout': 0.2794853609325604, 'focal_gamma': 1.3473481150582807, 'mask_weight': 0.03370263512871201, 'batch_size': 512, 'use_mask_task': True}
+Device: cpu
+Loading herg-5.csv ...
+  total samples: 13974
+  positive ratio: 0.550
+  scaffold split: train=11179 val=1397 test=1398
+    train labels: neg=5018 pos=6161 (pos_ratio=0.551)
+    val labels: neg=624 pos=773 (pos_ratio=0.553)
+    test labels: neg=649 pos=749 (pos_ratio=0.536)
+
+=== Training model 1/1 (seed=42) ===
+  [model 42] trainable params: 320,069
+  [model 42] epoch   1/50 loss=0.1558 val_auc=0.7187 val_prc=0.7495 (44.6s)
+  [model 42] epoch  10/50 loss=0.1146 val_auc=0.7487 val_prc=0.7819 (43.9s)
+  [model 42] epoch  20/50 loss=0.1032 val_auc=0.7674 val_prc=0.8051 (44.6s)
+  [model 42] epoch  30/50 loss=0.0929 val_auc=0.7806 val_prc=0.8200 (44.6s)
+  [model 42] epoch  40/50 loss=0.0855 val_auc=0.7902 val_prc=0.8299 (44.6s)
+  [model 42] epoch  50/50 loss=0.0831 val_auc=0.7891 val_prc=0.8299 (44.3s)
+  [model 42] BEST val_auc=0.7902  test_auc=0.8073 test_prc=0.8150 test_mcc=0.4510
+
+============================================================
+RESULTS SUMMARY
+============================================================
+Model                val_auc    test_auc   test_prc   test_mcc  
+model_1              0.7902    0.8073    0.8150    0.4510
+------------------------------------------------------------
+ENSEMBLE(avg)        -          0.8073    0.8150    0.4510
+============================================================
+
+Chemprop baseline reference: AUC ~0.85
+PDDV-GNN ensemble test AUC: 0.8073
+
+Saved best model (model_1) to weights/best.pt
+
+============================================================
+INTERPRETABILITY: Fragment ablation on sample test molecules
+============================================================
+
+  SMILES: CC(C)OC(=O)N1CCC(Oc2ncnc3c2cnn3-c2ccc(S(C)(=O)=O)cc2F)CC1
+  hERG P(blocker): 0.333 (non-blocker)
+    #1 [5*]N1CCC([15*])CC1            ΔP=-0.168  [protective]
+    #2 [4*]C(C)C                      ΔP=-0.105  [protective]
+    #3 [16*]c1ccc(S(C)(=O)=O)cc1F     ΔP=-0.071  [protective]
+  Summary: Predicted hERG blocker probability: 0.333 (non-blocker). Most influential fragment: [5*]N1CCC([15*])CC1 (ΔP=-0.168, role=protective).
+
+  SMILES: O=C(Nc1ccc([C@H]2CNCCO2)cc1)c1coc(-c2ccccc2)n1
+  hERG P(blocker): 0.409 (non-blocker)
+    #1 [5*]N[5*]                      ΔP=+0.042  [neutral]
+    #2 [1*]C([6*])=O                  ΔP=+0.040  [neutral]
+    #3 [16*]c1ccccc1                  ΔP=+0.031  [neutral]
+  Summary: Predicted hERG blocker probability: 0.409 (non-blocker). Most influential fragment: [5*]N[5*] (ΔP=+0.042, role=neutral).
+
+  SMILES: COc1cc(-c2cn(C3CCc4cc(F)ccc4N(CC(F)(F)F)C3=O)nn2)ccc1-n1cnc(C)c1
+  hERG P(blocker): 0.818 (blocker)
+    #1 [9*]n1cc([14*])nn1             ΔP=+0.080  [toxicophore]
+    #2 [16*]c1ccc([16*])c([16*])c1    ΔP=-0.036  [neutral]
+    #3 [3*]OC                         ΔP=-0.022  [neutral]
+  Summary: Predicted hERG blocker probability: 0.818 (blocker). Most influential fragment: [9*]n1cc([14*])nn1 (ΔP=+0.080, role=toxicophore).
+
+  SMILES: CN1CCOc2c1cnn1c(-c3ccc4cccc(NCC5(F)CCNCC5)c4n3)nnc21
+  hERG P(blocker): 0.474 (non-blocker)
+    #1 [15*]C1(F)CCNCC1               ΔP=+0.123  [toxicophore]
+    #2 [14*]c1ccc2cccc([16*])c2n1     ΔP=+0.051  [toxicophore]
+    #3 [5*]N[5*]                      ΔP=-0.041  [neutral]
+  Summary: Predicted hERG blocker probability: 0.474 (non-blocker). Most influential fragment: [15*]C1(F)CCNCC1 (ΔP=+0.123, role=toxicophore).
+
+  SMILES: CN(C)CC(C)(c1ccc2ccccc2c1)C(O)c1ccccc1
+  hERG P(blocker): 0.602 (blocker)
+    #1 [5*]N(C)C                      ΔP=+0.322  [toxicophore]
+    #2 [16*]c1ccc2ccccc2c1            ΔP=+0.220  [toxicophore]
+    #3 [4*]CC([8*])(C)C([8*])O        ΔP=-0.196  [protective]
+  Summary: Predicted hERG blocker probability: 0.602 (blocker). Most influential fragment: [5*]N(C)C (ΔP=+0.322, role=toxicophore).
+
+  SMILES: Nc1ccc(-c2ccc(F)cc2)cc1NC(=O)c1ccc(CN2CCC3(CCNC3)CC2)cc1
+  hERG P(blocker): 0.799 (blocker)
+    #1 [5*]N1CCC2(CCNC2)CC1           ΔP=+0.415  [toxicophore]
+    #2 [1*]C([6*])=O                  ΔP=-0.107  [protective]
+    #3 [16*]c1ccc(F)cc1               ΔP=+0.055  [toxicophore]
+  Summary: Predicted hERG blocker probability: 0.799 (blocker). Most influential fragment: [5*]N1CCC2(CCNC2)CC1 (ΔP=+0.415, role=toxicophore).
+
+  SMILES: COc1ccc(-c2nc3ccc4c(C)cc(C)nc4n3c2CN2CCC(C)CC2)cc1
+  hERG P(blocker): 0.478 (non-blocker)
+    #1 [14*]c1nc2ccc3c(C)cc(C)nc3n2c1[14*] ΔP=+0.038  [neutral]
+    #2 [3*]OC                         ΔP=-0.031  [neutral]
+    #3 [16*]c1ccc([16*])cc1           ΔP=+0.011  [neutral]
+  Summary: Predicted hERG blocker probability: 0.478 (non-blocker). Most influential fragment: [14*]c1nc2ccc3c(C)cc(C)nc3n2c1[14*] (ΔP=+0.038, role=neutral).
+
+  SMILES: C[C@H]1CN(S(=O)(=O)CC23CCC(CC2O)C3(C)C)CCN1C1NCC(C(F)(F)F)CC1F
+  hERG P(blocker): 0.018 (non-blocker)
+    #1 [8*]C(F)(F)F                   ΔP=-0.326  [protective]
+    #2 [8*]CS([12*])(=O)=O            ΔP=-0.051  [protective]
+    #3 [5*]N1CCN([5*])[C@@H](C)C1     ΔP=+0.011  [neutral]
+  Summary: Predicted hERG blocker probability: 0.018 (non-blocker). Most influential fragment: [8*]C(F)(F)F (ΔP=-0.326, role=protective).
+
+  SMILES: NC(=O)c1cc(Cl)c2c(Cl)c(C#CC3CC3)n(C3CCCNC3)c2n1
+  hERG P(blocker): 0.926 (blocker)
+    #1 [9*]n1c(C#CC2CC2)c(Cl)c2c(Cl)cc([14*])nc21 ΔP=+0.433  [toxicophore]
+    #2 [15*]C1CCCNC1                  ΔP=+0.125  [toxicophore]
+    #3 [6*]C(N)=O                     ΔP=-0.020  [neutral]
+  Summary: Predicted hERG blocker probability: 0.926 (blocker). Most influential fragment: [9*]n1c(C#CC2CC2)c(Cl)c2c(Cl)cc([14*])nc21 (ΔP=+0.433, role=toxicophore).
+
+  SMILES: C[C@H](Oc1ccc(C#N)cc1C(=O)N1Cc2cn(-c3cncc(F)c3)nc2C1)C(F)(F)F
+  hERG P(blocker): 0.905 (blocker)
+    #1 [5*]N1Cc2cn([9*])nc2C1         ΔP=+0.137  [toxicophore]
+    #2 [16*]c1ccc(C#N)cc1[16*]        ΔP=+0.057  [toxicophore]
+    #3 [1*]C([6*])=O                  ΔP=-0.032  [neutral]
+  Summary: Predicted hERG blocker probability: 0.905 (blocker). Most influential fragment: [5*]N1Cc2cn([9*])nc2C1 (ΔP=+0.137, role=toxicophore).

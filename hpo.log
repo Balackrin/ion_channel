@@ -1,0 +1,68 @@
+Device: cpu
+Loading herg-5.csv ...
+  scaffold split: train=11179 val=2794
+[I 2026-07-27 09:54:54,901] A new study created in memory with name: no-name-5b579cc4-981a-4651-92db-87ea359fa1e3
+
+Starting HPO: 20 trials, 8 epochs/trial
+
+  Trial 0: val_auc=0.7505  params={'hidden_dim': 192, 'dmpnn_depth': 3, 'gat_heads': 8, 'gat_layers': 2, 'lr': 0.0017781056670396784, 'weight_decay': 1.0994335574766194e-06, 'dropout': 0.4879639408647978, 'focal_gamma': 2.6648852816008435, 'mask_weight': 0.08493564427131046, 'batch_size': 512, 'use_mask_task': False}  (456s)
+[I 2026-07-27 10:02:30,414] Trial 0 finished with value: 0.7505367380888561 and parameters: {'hidden_dim': 192, 'dmpnn_depth': 3, 'gat_heads': 8, 'gat_layers': 2, 'lr': 0.0017781056670396784, 'weight_decay': 1.0994335574766194e-06, 'dropout': 0.4879639408647978, 'focal_gamma': 2.6648852816008435, 'mask_weight': 0.08493564427131046, 'batch_size': 512, 'use_mask_task': False}. Best is trial 0 with value: 0.7505367380888561.
+  Trial 1: val_auc=0.7627  params={'hidden_dim': 256, 'dmpnn_depth': 4, 'gat_heads': 8, 'gat_layers': 1, 'lr': 0.0012563833593289826, 'weight_decay': 1.5304852121831454e-05, 'dropout': 0.1185801650879991, 'focal_gamma': 2.2150897038028767, 'mask_weight': 0.06820964947491662, 'batch_size': 512, 'use_mask_task': True}  (569s)
+[I 2026-07-27 10:11:59,217] Trial 1 finished with value: 0.7626698336408892 and parameters: {'hidden_dim': 256, 'dmpnn_depth': 4, 'gat_heads': 8, 'gat_layers': 1, 'lr': 0.0012563833593289826, 'weight_decay': 1.5304852121831454e-05, 'dropout': 0.1185801650879991, 'focal_gamma': 2.2150897038028767, 'mask_weight': 0.06820964947491662, 'batch_size': 512, 'use_mask_task': True}. Best is trial 1 with value: 0.7626698336408892.
+  Trial 2: val_auc=0.7640  params={'hidden_dim': 256, 'dmpnn_depth': 3, 'gat_heads': 8, 'gat_layers': 1, 'lr': 0.0016387494099028342, 'weight_decay': 4.201672054372532e-06, 'dropout': 0.3080272084711243, 'focal_gamma': 2.0934205586865593, 'mask_weight': 0.07394178221021082, 'batch_size': 256, 'use_mask_task': True}  (476s)
+[I 2026-07-27 10:19:55,027] Trial 2 finished with value: 0.7639875985999618 and parameters: {'hidden_dim': 256, 'dmpnn_depth': 3, 'gat_heads': 8, 'gat_layers': 1, 'lr': 0.0016387494099028342, 'weight_decay': 4.201672054372532e-06, 'dropout': 0.3080272084711243, 'focal_gamma': 2.0934205586865593, 'mask_weight': 0.07394178221021082, 'batch_size': 256, 'use_mask_task': True}. Best is trial 2 with value: 0.7639875985999618.
+  Trial 3: PRUNED (259s)
+[I 2026-07-27 10:24:13,555] Trial 3 pruned. 
+  Trial 4: PRUNED (299s)
+[I 2026-07-27 10:29:12,719] Trial 4 pruned. 
+  Trial 5: val_auc=0.7605  params={'hidden_dim': 256, 'dmpnn_depth': 6, 'gat_heads': 4, 'gat_layers': 1, 'lr': 0.0006066327506912456, 'weight_decay': 1.1557352816269873e-06, 'dropout': 0.3545641645055122, 'focal_gamma': 1.6287119621526533, 'mask_weight': 0.20342827646588113, 'batch_size': 256, 'use_mask_task': False}  (626s)
+[I 2026-07-27 10:39:39,049] Trial 5 finished with value: 0.7604993820475119 and parameters: {'hidden_dim': 256, 'dmpnn_depth': 6, 'gat_heads': 4, 'gat_layers': 1, 'lr': 0.0006066327506912456, 'weight_decay': 1.1557352816269873e-06, 'dropout': 0.3545641645055122, 'focal_gamma': 1.6287119621526533, 'mask_weight': 0.20342827646588113, 'batch_size': 256, 'use_mask_task': False}. Best is trial 2 with value: 0.7639875985999618.
+  Trial 6: PRUNED (363s)
+[I 2026-07-27 10:45:41,738] Trial 6 pruned. 
+  Trial 7: PRUNED (268s)
+[I 2026-07-27 10:50:10,178] Trial 7 pruned. 
+  Trial 8: PRUNED (261s)
+[I 2026-07-27 10:54:31,350] Trial 8 pruned. 
+  Trial 9: val_auc=0.7618  params={'hidden_dim': 384, 'dmpnn_depth': 4, 'gat_heads': 8, 'gat_layers': 3, 'lr': 0.0005150837444247713, 'weight_decay': 1.057270504681689e-05, 'dropout': 0.1905983100791752, 'focal_gamma': 2.2903455808189, 'mask_weight': 0.06974657160199658, 'batch_size': 256, 'use_mask_task': True}  (847s)
+[I 2026-07-27 11:08:38,741] Trial 9 finished with value: 0.7618039771039953 and parameters: {'hidden_dim': 384, 'dmpnn_depth': 4, 'gat_heads': 8, 'gat_layers': 3, 'lr': 0.0005150837444247713, 'weight_decay': 1.057270504681689e-05, 'dropout': 0.1905983100791752, 'focal_gamma': 2.2903455808189, 'mask_weight': 0.06974657160199658, 'batch_size': 256, 'use_mask_task': True}. Best is trial 2 with value: 0.7639875985999618.
+  Trial 10: PRUNED (223s)
+[I 2026-07-27 11:12:21,703] Trial 10 pruned. 
+  Trial 11: PRUNED (300s)
+[I 2026-07-27 11:17:21,253] Trial 11 pruned. 
+  Trial 12: val_auc=0.7615  params={'hidden_dim': 256, 'dmpnn_depth': 4, 'gat_heads': 2, 'gat_layers': 1, 'lr': 0.001332672025352863, 'weight_decay': 4.287949317450442e-06, 'dropout': 0.22645015708682992, 'focal_gamma': 2.9503185682039277, 'mask_weight': 0.0014524135535484567, 'batch_size': 512, 'use_mask_task': True}  (566s)
+[I 2026-07-27 11:26:47,701] Trial 12 finished with value: 0.7614610431699077 and parameters: {'hidden_dim': 256, 'dmpnn_depth': 4, 'gat_heads': 2, 'gat_layers': 1, 'lr': 0.001332672025352863, 'weight_decay': 4.287949317450442e-06, 'dropout': 0.22645015708682992, 'focal_gamma': 2.9503185682039277, 'mask_weight': 0.0014524135535484567, 'batch_size': 512, 'use_mask_task': True}. Best is trial 2 with value: 0.7639875985999618.
+  Trial 13: PRUNED (234s)
+[I 2026-07-27 11:30:41,247] Trial 13 pruned. 
+  Trial 14: PRUNED (328s)
+[I 2026-07-27 11:36:09,051] Trial 14 pruned. 
+  Trial 15: PRUNED (438s)
+[I 2026-07-27 11:43:27,060] Trial 15 pruned. 
+  Trial 16: PRUNED (300s)
+[I 2026-07-27 11:48:27,030] Trial 16 pruned. 
+  Trial 17: PRUNED (253s)
+[I 2026-07-27 11:52:40,218] Trial 17 pruned. 
+  Trial 18: PRUNED (399s)
+[I 2026-07-27 11:59:19,011] Trial 18 pruned. 
+  Trial 19: val_auc=0.7646  params={'hidden_dim': 128, 'dmpnn_depth': 5, 'gat_heads': 2, 'gat_layers': 1, 'lr': 0.0022180331817238637, 'weight_decay': 1.69049249115183e-05, 'dropout': 0.2794853609325604, 'focal_gamma': 1.3473481150582807, 'mask_weight': 0.03370263512871201, 'batch_size': 512, 'use_mask_task': True}  (418s)
+[I 2026-07-27 12:06:17,188] Trial 19 finished with value: 0.7645575196786751 and parameters: {'hidden_dim': 128, 'dmpnn_depth': 5, 'gat_heads': 2, 'gat_layers': 1, 'lr': 0.0022180331817238637, 'weight_decay': 1.69049249115183e-05, 'dropout': 0.2794853609325604, 'focal_gamma': 1.3473481150582807, 'mask_weight': 0.03370263512871201, 'batch_size': 512, 'use_mask_task': True}. Best is trial 19 with value: 0.7645575196786751.
+
+============================================================
+HPO COMPLETE
+============================================================
+Best trial: #19
+Best val_auc: 0.7646
+Best params:
+  hidden_dim: 128
+  dmpnn_depth: 5
+  gat_heads: 2
+  gat_layers: 1
+  lr: 0.0022180331817238637
+  weight_decay: 1.69049249115183e-05
+  dropout: 0.2794853609325604
+  focal_gamma: 1.3473481150582807
+  mask_weight: 0.03370263512871201
+  batch_size: 512
+  use_mask_task: True
+============================================================
+
+Saved best params to best_hpo_params.json

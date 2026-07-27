@@ -1,0 +1,17 @@
+{
+  "best_val_auc": 0.7645575196786751,
+  "params": {
+    "hidden_dim": 128,
+    "dmpnn_depth": 5,
+    "gat_heads": 2,
+    "gat_layers": 1,
+    "lr": 0.0022180331817238637,
+    "weight_decay": 1.69049249115183e-05,
+    "dropout": 0.2794853609325604,
+    "focal_gamma": 1.3473481150582807,
+    "mask_weight": 0.03370263512871201,
+    "batch_size": 512,
+    "use_mask_task": true
+  },
+  "n_trials": 20
+}

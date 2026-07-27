@@ -295,6 +295,8 @@ def main():
 
     # Save best model
     if args.save_model:
+        import os
+        os.makedirs(os.path.dirname(args.save_model) or ".", exist_ok=True)
         best_i = max(range(len(results)), key=lambda i: results[i]["val_auc"])
         best_state = results[best_i].get("best_state")
         if best_state is not None:
