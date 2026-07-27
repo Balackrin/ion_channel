@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ipynb_checkpoints/
+# Training artifacts
+checkpoints/
+weights/
+mlruns/
+runs/
+*.pt
+*.ckpt
+*.log
+# Data (keep herg-5.csv tracked, ignore other large data files)
+data/processed/
+*.parquet
