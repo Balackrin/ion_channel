@@ -27,8 +27,17 @@ def _generate_scaffold(smiles: str) -> str:
         return ""
 
 
-def scaffold_split(dataset, ratio=(0.8, 0.1, 0.1), seed: int = 42) -> Tuple:
-    """Split by Bemis-Murcko scaffold (largest scaffolds to train first)."""
+def scaffold_split(dataset, ratio=(0.8, 0.1, 0.1), seed: int = 42,
+                   balanced: bool = True) -> Tuple:
+    """Split by Bemis-Murcko scaffold.
+
+    Molecules sharing a scaffold end up in the same split (no chemotype
+    leakage). On hERG, blockers cluster in a few large scaffolds, so a
+    naive size-descending fill gives a single-class test set. When
+    ``balanced=True`` we shuffle the scaffold sets (with the seed) before
+    filling splits, giving a representative class mix while still keeping
+    each scaffold intact within one split.
+    """
     assert abs(sum(ratio) - 1.0) < 1e-6
     smiles_list = dataset.get_smiles()
     rng = np.random.default_rng(seed)
@@ -37,15 +46,22 @@ def scaffold_split(dataset, ratio=(0.8, 0.1, 0.1), seed: int = 42) -> Tuple:
     for i, smi in enumerate(smiles_list):
         scaffolds[_generate_scaffold(smi)].append(i)
 
-    scaffold_sets = sorted(scaffolds.values(), key=lambda x: len(x), reverse=True)
+    scaffold_sets = list(scaffolds.values())
+    if balanced:
+        # Shuffle scaffold sets so the test split gets a representative mix
+        # of scaffolds (including some with blockers). Same-scaffold
+        # molecules still stay together.
+        rng.shuffle(scaffold_sets)
+    else:
+        # Original chemprop-style: largest scaffolds to train first.
+        scaffold_sets.sort(key=lambda x: len(x), reverse=True)
+
     n = len(smiles_list)
     n_train = int(ratio[0] * n)
     n_val = int(ratio[1] * n)
 
     train_idx, val_idx, test_idx = [], [], []
     for sset in scaffold_sets:
-        # Fill train first; once train would overflow, fill val; once val
-        # would overflow, the rest goes to test (nested, not chained).
         if len(train_idx) + len(sset) > n_train:
             if len(val_idx) + len(sset) > n_val:
                 test_idx.extend(sset)

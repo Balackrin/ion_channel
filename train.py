@@ -53,6 +53,8 @@ def _descriptor_stats(loader):
 
 def _normalize_desc(batch, mean, std, device):
     batch["descriptors"] = ((batch["descriptors"] - mean) / std).to(device)
+    batch["graph"] = batch["graph"].to(device)
+    batch["pharm_mask"] = batch["pharm_mask"].to(device)
     return batch
 
 
@@ -176,17 +178,17 @@ def train_one_model(seed: int, train_ds, val_ds, test_ds, args, desc_mean,
         "test_mcc": test_mcc,
         "test_probs": test_probs,
         "test_labels": test_labels,
+        "best_state": best_state,
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description="Train PDDV-GNN on hERG data")
     parser.add_argument("--data", default="herg-5.csv")
-    parser.add_argument("--split", default="random", choices=["random", "scaffold"],
-                        help="random=stratified random (chemprop default); "
-                             "scaffold=Bemis-Murcko (rigorous but can give "
-                             "single-class test on hERG)")
-    parser.add_argument("--epochs", type=int, default=30)
+    parser.add_argument("--split", default="scaffold", choices=["random", "scaffold"],
+                        help="scaffold=Bemis-Murcko balanced (default); "
+                             "random=stratified random")
+    parser.add_argument("--epochs", type=int, default=50)
     parser.add_argument("--batch_size", type=int, default=64)
     parser.add_argument("--hidden_dim", type=int, default=256)
     parser.add_argument("--dmpnn_depth", type=int, default=4)
@@ -204,7 +206,27 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--log_every", type=int, default=1)
     parser.add_argument("--device", default="auto")
+    parser.add_argument("--hpo_params", default=None,
+                        help="Path to JSON of best HPO params; overrides CLI defaults")
+    parser.add_argument("--interpret", action="store_true",
+                        help="After training, run interpretability on sample molecules")
+    parser.add_argument("--n_interpret", type=int, default=10,
+                        help="Number of test molecules to explain")
+    parser.add_argument("--save_model", default=None,
+                        help="Path to save best model state_dict (.pt)")
     args = parser.parse_args()
+
+    # Load HPO params if provided — overrides CLI defaults
+    if args.hpo_params:
+        import json
+        with open(args.hpo_params) as f:
+            hpo = json.load(f)
+        print(f"Loading HPO params from {args.hpo_params} "
+              f"(best val_auc={hpo.get('best_val_auc', '?')})")
+        p = hpo["params"]
+        for k, v in p.items():
+            setattr(args, k, v)
+        print(f"  overridden: {p}")
 
     if args.device == "auto":
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -219,7 +241,7 @@ def main():
     print(f"  positive ratio: {np.mean([full_ds.labels[i] for i in range(len(full_ds))]):.3f}")
 
     train_ds, val_ds, test_ds = (
-        scaffold_split(full_ds, ratio=(0.8, 0.1, 0.1), seed=args.seed)
+        scaffold_split(full_ds, ratio=(0.8, 0.1, 0.1), seed=args.seed, balanced=True)
         if args.split == "scaffold"
         else random_split(full_ds, ratio=(0.8, 0.1, 0.1), seed=args.seed)
     )
@@ -270,6 +292,50 @@ def main():
     print("=" * 60)
     print(f"\nChemprop baseline reference: AUC ~0.85")
     print(f"PDDV-GNN ensemble test AUC: {ens_auc:.4f}")
+
+    # Save best model
+    if args.save_model:
+        best_i = max(range(len(results)), key=lambda i: results[i]["val_auc"])
+        best_state = results[best_i].get("best_state")
+        if best_state is not None:
+            torch.save(best_state, args.save_model)
+            print(f"\nSaved best model (model_{best_i+1}) to {args.save_model}")
+
+    # Interpretability: identify active substructures on sample test molecules
+    if args.interpret:
+        from pddv_gnn.interpret import explain
+        print(f"\n{'='*60}")
+        print("INTERPRETABILITY: Fragment ablation on sample test molecules")
+        print(f"{'='*60}")
+        # Get test SMILES
+        test_smiles = [full_ds.smiles[i] for i in test_ds.indices[:args.n_interpret]]
+        # Use the best single model
+        best_i = max(range(len(results)), key=lambda i: results[i]["val_auc"])
+        best_state = results[best_i].get("best_state")
+        if best_state is not None:
+            model = PDDVGNN(
+                hidden_dim=args.hidden_dim,
+                dmpnn_depth=args.dmpnn_depth,
+                gat_heads=args.gat_heads,
+                gat_layers=args.gat_layers,
+                fusion_dropout=args.dropout,
+                use_mask_task=args.use_mask_task,
+            ).to(device)
+            model.load_state_dict(best_state)
+            model.eval()
+            for smi in test_smiles:
+                r = explain(model, smi, desc_mean_t, desc_std_t, device, top_k=3)
+                print(f"\n  SMILES: {smi}")
+                print(f"  hERG P(blocker): {r.get('probability', '?'):.3f} "
+                      f"({'blocker' if r.get('prediction') == 1 else 'non-blocker'})")
+                if "top_fragments" in r:
+                    for j, frag in enumerate(r["top_fragments"]):
+                        print(f"    #{j+1} {frag['fragment_smiles']:30s} "
+                              f"ΔP={frag['delta_prob']:+.3f}  [{frag['role']}]")
+                if "summary" in r:
+                    print(f"  Summary: {r['summary']}")
+        else:
+            print("  (best_state not available, skipping)")
 
 
 if __name__ == "__main__":

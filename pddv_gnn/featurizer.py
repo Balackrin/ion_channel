@@ -144,6 +144,7 @@ def collate_fn(items: List[dict]) -> dict:
     """Collate a list of featurized items into a batched dict.
 
     Uses PyG ``Batch`` for graphs so D-MPNN/GAT can use ``graph.batch``.
+    Items without a ``label`` key (e.g. raw inference) get label -1.
     """
     from torch_geometric.data import Batch
 
@@ -152,8 +153,10 @@ def collate_fn(items: List[dict]) -> dict:
     pharm_masks = torch.from_numpy(
         np.concatenate([it["pharm_mask"] for it in items], axis=0)
     )
-    labels = torch.tensor([it["label"] for it in items], dtype=torch.float)
-    smiles = [it["smiles"] for it in items]
+    labels = torch.tensor(
+        [it.get("label", -1.0) for it in items], dtype=torch.float
+    )
+    smiles = [it.get("smiles", "") for it in items]
     return {
         "graph": graphs,
         "descriptors": descriptors,
