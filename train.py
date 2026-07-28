@@ -55,6 +55,7 @@ def _normalize_desc(batch, mean, std, device):
     batch["descriptors"] = ((batch["descriptors"] - mean) / std).to(device)
     batch["graph"] = batch["graph"].to(device)
     batch["pharm_mask"] = batch["pharm_mask"].to(device)
+    batch["label"] = batch["label"].to(device)
     return batch
 
 
