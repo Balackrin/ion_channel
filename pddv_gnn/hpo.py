@@ -1,12 +1,16 @@
-"""Optuna-based hyperparameter optimization for PDDV-GNN.
+"""Optuna-based hyperparameter + architecture optimization for IC-PDDV-GNN.
 
-Runs N trials of random + Bayesian search over the model and optimizer
-hyperparameters, training each trial for a small number of epochs and
-scoring by validation AUC. The best hyperparameters are then used for a
-full-length final training run.
+Runs N trials of Bayesian (TPE) search over BOTH optimizer hyperparameters
+(lr, weight decay, dropout, focal gamma, ...) AND architecture switches
+(use_pagat, use_pharm_pool, use_residual, use_desc, use_mask_task). Each
+trial trains for ``epochs_per_trial`` epochs and is scored by validation AUC.
 
-Designed to be CPU-friendly: each trial is short (default 8 epochs, single
-model, no ensemble) so 20 trials finish in ~1 hour on CPU.
+The architecture switches are part of the search so HPO can discover which
+ion-channel-specific components contribute most. The best trial's config is
+then used as the baseline for the ablation study (ablation = take the best
+config and flip each switch off, measuring the AUC drop).
+
+Designed to run on GPU; each trial trains a single model.
 """
 from __future__ import annotations
 
@@ -42,9 +46,11 @@ def _descriptor_stats(loader):
 
 
 def _normalize(batch, mean, std, device):
+    """Move all batch tensors to device (fixes the cpu/cuda label mismatch bug)."""
     batch["descriptors"] = ((batch["descriptors"] - mean) / std).to(device)
     batch["graph"] = batch["graph"].to(device)
     batch["pharm_mask"] = batch["pharm_mask"].to(device)
+    batch["label"] = batch["label"].to(device)  # critical: label must be on device
     return batch
 
 
@@ -62,14 +68,14 @@ def _evaluate(model, loader, mean, std, device):
     probs = np.array(probs)
     labels = np.array(labels)
     if len(set(labels)) < 2:
-        return 0.0
-    return roc_auc_score(labels, probs)
+        return 0.0, 0.0
+    return roc_auc_score(labels, probs), float(np.mean(labels == 1))
 
 
 def _train_one_trial(trial: optuna.Trial, train_ds, val_ds, device, args) -> float:
-    """Train one model with hyperparameters suggested by Optuna."""
-    # Suggest hyperparameters
-    hidden_dim = trial.suggest_categorical("hidden_dim", [128, 192, 256, 384])
+    """Train one model with hyperparameters + architecture suggested by Optuna."""
+    # --- optimizer / model hyperparameters ---
+    hidden_dim = trial.suggest_categorical("hidden_dim", [128, 192, 256, 384, 512])
     dmpnn_depth = trial.suggest_int("dmpnn_depth", 3, 6)
     gat_heads = trial.suggest_categorical("gat_heads", [2, 4, 8])
     gat_layers = trial.suggest_int("gat_layers", 1, 3)
@@ -79,13 +85,20 @@ def _train_one_trial(trial: optuna.Trial, train_ds, val_ds, device, args) -> flo
     focal_gamma = trial.suggest_float("focal_gamma", 1.0, 3.0)
     mask_weight = trial.suggest_float("mask_weight", 0.0, 0.4)
     batch_size = trial.suggest_categorical("batch_size", [256, 512])
+    warmup_ratio = trial.suggest_float("warmup_ratio", 0.03, 0.15)
+
+    # --- architecture switches (ion-channel-specific ablation knobs) ---
+    use_pagat = trial.suggest_categorical("use_pagat", [True, False])
+    use_pharm_pool = trial.suggest_categorical("use_pharm_pool", [True, False])
+    use_residual = trial.suggest_categorical("use_residual", [True, False])
+    use_desc = trial.suggest_categorical("use_desc", [True, False])
     use_mask_task = trial.suggest_categorical("use_mask_task", [True, False])
 
     train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True,
                               collate_fn=_collate, num_workers=0)
     val_loader = DataLoader(val_ds, batch_size=256, shuffle=False, collate_fn=_collate)
 
-    # Compute descriptor stats from this trial's train loader
+    # descriptor stats from this trial's train loader
     stat_loader = DataLoader(train_ds, batch_size=256, shuffle=False, collate_fn=_collate)
     desc_mean, desc_std = _descriptor_stats(stat_loader)
     desc_mean_t = torch.from_numpy(desc_mean).float()
@@ -98,13 +111,17 @@ def _train_one_trial(trial: optuna.Trial, train_ds, val_ds, device, args) -> flo
         gat_layers=gat_layers,
         fusion_dropout=dropout,
         use_mask_task=use_mask_task,
+        use_pagat=use_pagat,
+        use_pharm_pool=use_pharm_pool,
+        use_residual=use_residual,
+        use_desc=use_desc,
     ).to(device)
 
     optim = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
     steps = len(train_loader) * args.epochs_per_trial
     sched = torch.optim.lr_scheduler.OneCycleLR(
         optim, max_lr=lr, total_steps=steps,
-        pct_start=0.1, anneal_strategy="cos",
+        pct_start=warmup_ratio, anneal_strategy="cos",
     )
 
     best_val_auc = 0.0
@@ -129,18 +146,19 @@ def _train_one_trial(trial: optuna.Trial, train_ds, val_ds, device, args) -> flo
             optim.step()
             sched.step()
 
-        val_auc = _evaluate(model, val_loader, desc_mean_t, desc_std_t, device)
+        val_auc, _ = _evaluate(model, val_loader, desc_mean_t, desc_std_t, device)
         best_val_auc = max(best_val_auc, val_auc)
-        # Report intermediate for pruning
-        trial.report(val_auc, epoch)
-        if trial.should_prune():
-            raise optuna.TrialPruned()
+        # report intermediate for pruning (skip warmup epochs)
+        if epoch >= 3:
+            trial.report(val_auc, epoch)
+            if trial.should_prune():
+                raise optuna.TrialPruned()
 
     return best_val_auc
 
 
 def run_hpo(args) -> Dict:
-    """Run Optuna HPO and return the best hyperparameters."""
+    """Run Optuna HPO and return the best hyperparameters + architecture."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Device: {device}")
     print(f"Loading {args.data} ...")
@@ -155,7 +173,6 @@ def run_hpo(args) -> Dict:
                                            seed=args.seed)
         print(f"  random split: train={len(train_ds)} val={len(val_ds)}")
 
-    # Optuna study with median pruner for early stopping of bad trials
     sampler = optuna.samplers.TPESampler(seed=args.seed)
     pruner = optuna.pruners.MedianPruner(n_startup_trials=3, n_warmup_steps=3)
     study = optuna.create_study(direction="maximize", sampler=sampler, pruner=pruner)
@@ -166,8 +183,10 @@ def run_hpo(args) -> Dict:
         t0 = time.time()
         try:
             auc = _train_one_trial(trial, train_ds, val_ds, device, args)
+            tag = " ".join(f"{k}={v}" for k, v in trial.params.items()
+                           if k.startswith("use_"))
             print(f"  Trial {trial.number}: val_auc={auc:.4f}  "
-                  f"params={trial.params}  ({time.time()-t0:.0f}s)")
+                  f"({time.time()-t0:.0f}s)  [{tag}]")
             return auc
         except optuna.TrialPruned:
             print(f"  Trial {trial.number}: PRUNED ({time.time()-t0:.0f}s)")
@@ -189,21 +208,21 @@ def run_hpo(args) -> Dict:
         print(f"  {k}: {v}")
     print("=" * 60)
 
-    # Save best params to JSON
     with open(args.output, "w") as f:
         json.dump({"best_val_auc": best.value, "params": best.params,
-                   "n_trials": args.n_trials}, f, indent=2)
+                   "n_trials": args.n_trials,
+                   "epochs_per_trial": args.epochs_per_trial}, f, indent=2)
     print(f"\nSaved best params to {args.output}")
 
     return best.params
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Optuna HPO for PDDV-GNN")
+    parser = argparse.ArgumentParser(description="Optuna HPO for IC-PDDV-GNN")
     parser.add_argument("--data", default="herg-5.csv")
     parser.add_argument("--split", default="scaffold", choices=["random", "scaffold"])
     parser.add_argument("--n_trials", type=int, default=20)
-    parser.add_argument("--epochs_per_trial", type=int, default=8)
+    parser.add_argument("--epochs_per_trial", type=int, default=50)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output", default="best_hpo_params.json")
     args = parser.parse_args()

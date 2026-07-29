@@ -55,7 +55,7 @@ def _normalize_desc(batch, mean, std, device):
     batch["descriptors"] = ((batch["descriptors"] - mean) / std).to(device)
     batch["graph"] = batch["graph"].to(device)
     batch["pharm_mask"] = batch["pharm_mask"].to(device)
-    batch["label"] = batch["label"].to(device)
+    batch["label"] = batch["label"].to(device)  # fix cpu/cuda device mismatch
     return batch
 
 
@@ -106,6 +106,10 @@ def train_one_model(seed: int, train_ds, val_ds, test_ds, args, desc_mean,
         gat_layers=args.gat_layers,
         fusion_dropout=args.dropout,
         use_mask_task=args.use_mask_task,
+        use_pagat=args.use_pagat,
+        use_pharm_pool=args.use_pharm_pool,
+        use_residual=args.use_residual,
+        use_desc=args.use_desc,
     ).to(device)
 
     n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
@@ -203,6 +207,15 @@ def main():
     parser.add_argument("--mask_weight", type=float, default=0.2)
     parser.add_argument("--use_mask_task", action="store_true", default=True)
     parser.add_argument("--no_mask_task", dest="use_mask_task", action="store_false")
+    # ion-channel-specific architecture switches (ablation knobs)
+    parser.add_argument("--use_pagat", action="store_true", default=True)
+    parser.add_argument("--no_pagat", dest="use_pagat", action="store_false")
+    parser.add_argument("--use_pharm_pool", action="store_true", default=True)
+    parser.add_argument("--no_pharm_pool", dest="use_pharm_pool", action="store_false")
+    parser.add_argument("--use_residual", action="store_true", default=True)
+    parser.add_argument("--no_residual", dest="use_residual", action="store_false")
+    parser.add_argument("--use_desc", action="store_true", default=True)
+    parser.add_argument("--no_desc", dest="use_desc", action="store_false")
     parser.add_argument("--ensemble", type=int, default=3, help="number of models")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--log_every", type=int, default=1)

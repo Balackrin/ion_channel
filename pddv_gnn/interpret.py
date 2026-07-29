@@ -157,11 +157,12 @@ def fragment_ablation(model, smiles: str, desc_mean, desc_std, device,
 
 @torch.no_grad()
 def atom_attention_weights(model, smiles: str, desc_mean, desc_std, device) -> Optional[np.ndarray]:
-    """Extract per-atom attention weights from the GAT branch.
+    """Extract per-atom attention weights from the PAGAT branch.
 
-    Returns an array of shape (n_atoms,) with normalized attention scores
-    (higher = more attention from the model). Returns None if the model
-    has no GAT branch or extraction fails.
+    The PAGAT attention is pharmacophore-aware, so the resulting heatmap
+    highlights atoms whose hERG-binding pharmacophore type (basic amine,
+    aromatic, H-bond, ...) the model attends to most. Returns an array of
+    shape (n_atoms,) with normalized scores; None if extraction fails.
     """
     feats = featurize(smiles)
     if feats is None:
@@ -173,23 +174,25 @@ def atom_attention_weights(model, smiles: str, desc_mean, desc_std, device) -> O
 
     graph = batch["graph"]
     x, edge_index = graph.x, graph.edge_index
+    pharm_type = getattr(graph, "pharm_type", None)
 
-    # Run GAT branch's first layer to get attention weights
-    gat = getattr(model, "gat", None)
-    if gat is None or not gat.convs:
+    pagat = getattr(model, "pagat", None)
+    if pagat is None or not pagat.convs:
         return None
-    conv = gat.convs[0]
+    # PAGATConv expects projected node features (input_proj applied first)
+    h = pagat.input_proj(x)
+    conv = pagat.convs[0]
     try:
-        out = conv(x, edge_index, return_attention_weights=True)
-        # PyG GATConv returns (x, (edge_index, alpha)) when return_attention_weights=True
-        if isinstance(out, tuple):
-            _, (attn_edge_index, alpha) = out[1] if len(out) == 2 else (out[0], out[1])
-            # Sum attention received per destination node
+        out = conv(h, edge_index, pharm_type, return_attention_weights=True)
+        if isinstance(out, tuple) and len(out) == 2:
+            _, (attn_index, alpha) = out
             n_atoms = x.size(0)
             atom_attn = np.zeros(n_atoms)
-            for k, dst in enumerate(attn_edge_index[1].cpu().numpy()):
-                atom_attn[dst] += float(alpha[k])
-            # Normalize to [0,1]
+            idx = attn_index.cpu().numpy()
+            # average over heads
+            a = alpha.mean(dim=-1).cpu().numpy() if alpha.dim() > 1 else alpha.cpu().numpy()
+            for k, dst in enumerate(idx):
+                atom_attn[dst] += float(a[k])
             if atom_attn.max() > 0:
                 atom_attn = atom_attn / atom_attn.max()
             return atom_attn
@@ -209,14 +212,25 @@ def explain(model, smiles: str, desc_mean, desc_std, device,
     attn = atom_attention_weights(model, smiles, desc_mean, desc_std, device)
     if attn is not None:
         result["atom_attention"] = attn.tolist()
-        # Map top attentive atoms to elements
+        # Map top attentive atoms to elements + pharmacophore type
         mol = Chem.MolFromSmiles(smiles)
         if mol is not None:
+            from .featurizer import PHARMACOPHORE_SMARTS
+            # precompute per-atom pharmacophore labels
+            atom_pharm = [[] for _ in range(mol.GetNumAtoms())]
+            for name, smarts in PHARMACOPHORE_SMARTS.items():
+                patt = Chem.MolFromSmarts(smarts)
+                if patt is None:
+                    continue
+                for match in mol.GetSubstructMatches(patt):
+                    for idx in match:
+                        atom_pharm[idx].append(name)
             top_atom_idx = np.argsort(attn)[::-1][:5].tolist()
             result["top_attentive_atoms"] = [
                 {"index": int(i),
                  "atom": mol.GetAtomWithIdx(i).GetSymbol(),
-                 "attention": float(attn[i])}
+                 "attention": float(attn[i]),
+                 "pharmacophores": atom_pharm[i] or ["none"]}
                 for i in top_atom_idx
             ]
 
